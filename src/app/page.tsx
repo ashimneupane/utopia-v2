@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion, useInView, useScroll, useTransform } from "framer-motion";
+import { motion, useInView } from "framer-motion";
 import { Star, ChevronDown, ArrowRight } from "lucide-react";
 import Container from "@/components/ui/Container";
 
@@ -194,13 +194,6 @@ export default function HomePage() {
       });
   }, []);
 
-  /* Parallax for CTA section */
-  const ctaRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress: ctaScroll } = useScroll({
-    target: ctaRef,
-    offset: ["start end", "end start"],
-  });
-  const ctaY = useTransform(ctaScroll, [0, 1], ["0%", "20%"]);
 
   return (
     <>
@@ -578,57 +571,7 @@ export default function HomePage() {
         </Container>
       </section>
 
-      {/* ═══════════════════════════════════════════
-          SECTION 6 — CTA (Full-bleed parallax)
-          ═══════════════════════════════════════════ */}
-      <section
-        ref={ctaRef}
-        className="relative flex min-h-[70vh] items-center justify-center overflow-hidden"
-      >
-        {/* Parallax background */}
-        <motion.div className="absolute inset-0" style={{ y: ctaY }}>
-          <Image
-            src="https://images.unsplash.com/photo-1454496522488-7a8e488e8606?w=1920&q=80"
-            alt="Mountain landscape at dusk"
-            fill
-            className="object-cover"
-            sizes="100vw"
-          />
-        </motion.div>
-        {/* Heavy dark overlay */}
-        <div className="absolute inset-0 bg-navy-950/75" />
-
-        <Container className="relative z-10 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.8 }}
-          >
-            <h2 className="font-display text-4xl font-semibold leading-tight text-white sm:text-5xl md:text-6xl lg:text-7xl">
-              Your Next Chapter
-              <br />
-              Begins Here
-            </h2>
-            <div className="gold-rule mt-6 mb-8" />
-            <p className="mx-auto max-w-xl text-lg text-white/60">
-              The Himalayas are calling. Answer with your footsteps.
-            </p>
-            <div className="mt-10">
-              <Link
-                href="/treks"
-                className="group inline-flex items-center gap-3 rounded-full bg-gold-500 px-10 py-5 text-sm font-medium uppercase tracking-[0.2em] text-navy-950 transition-all duration-300 hover:bg-gold-400 hover:shadow-lg hover:shadow-gold-500/20"
-              >
-                Browse Expeditions
-                <ArrowRight
-                  size={16}
-                  className="transition-transform group-hover:translate-x-1"
-                />
-              </Link>
-            </div>
-          </motion.div>
-        </Container>
-      </section>
+      {/* CTA is now integrated into the mountain panorama Newsletter component in layout */}
     </>
   );
 }
