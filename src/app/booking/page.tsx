@@ -39,6 +39,12 @@ interface DepartureDate {
   status: string;
 }
 
+interface SelectedDateInfo {
+  date: string; // ISO date string
+  departureDateId?: string; // if matches a pre-set departure
+  isPreset: boolean;
+}
+
 interface TrekDetail {
   id: string;
   slug: string;
@@ -166,7 +172,7 @@ function BookingPageInner() {
   const [direction, setDirection] = useState(1);
 
   // Step 1
-  const [selectedDate, setSelectedDate] = useState<DepartureDate | null>(null);
+  const [selectedDate, setSelectedDate] = useState<SelectedDateInfo | null>(null);
   const [groupSize, setGroupSize] = useState(2);
 
   // Step 2
@@ -276,7 +282,7 @@ function BookingPageInner() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!agreedTerms || !trek || !selectedDate || !user) return;
+    if (!agreedTerms || !trek || !selectedDate) return;
     setSubmitting(true);
     setSubmitError("");
 
@@ -293,7 +299,8 @@ function BookingPageInner() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           trekId: trek.id,
-          departureDateId: selectedDate.id,
+          departureDateId: selectedDate.departureDateId || null,
+          departureDate: selectedDate.date,
           groupSize,
           travelerName,
           travelerEmail,
@@ -424,7 +431,6 @@ function BookingPageInner() {
                     setSelectedDate={setSelectedDate}
                     groupSize={groupSize}
                     setGroupSize={setGroupSize}
-                    formatDate={formatDate}
                   />
                 )}
                 {step === 1 && (
@@ -564,7 +570,7 @@ function BookingPageInner() {
 }
 
 /* ================================================================== */
-/*  Step 1: Date & Group                                              */
+/*  Step 1: Date & Group (Calendar View)                               */
 /* ================================================================== */
 
 function Step1DateGroup({
@@ -573,64 +579,220 @@ function Step1DateGroup({
   setSelectedDate,
   groupSize,
   setGroupSize,
-  formatDate,
 }: {
   trek: TrekDetail;
-  selectedDate: DepartureDate | null;
-  setSelectedDate: (d: DepartureDate) => void;
+  selectedDate: SelectedDateInfo | null;
+  setSelectedDate: (d: SelectedDateInfo) => void;
   groupSize: number;
   setGroupSize: (n: number) => void;
-  formatDate: (d: string) => string;
 }) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const [viewMonth, setViewMonth] = useState(
+    () => new Date(today.getFullYear(), today.getMonth(), 1)
+  );
+
+  // Build a map of departure dates for quick lookup
+  const departureDateMap = useMemo(() => {
+    const map = new Map<string, DepartureDate>();
+    trek.departureDates.forEach((dd) => {
+      const d = new Date(dd.date);
+      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      map.set(key, dd);
+    });
+    return map;
+  }, [trek.departureDates]);
+
+  const getDaysInMonth = (year: number, month: number) =>
+    new Date(year, month + 1, 0).getDate();
+  const getFirstDayOfMonth = (year: number, month: number) =>
+    new Date(year, month, 1).getDay();
+
+  const year = viewMonth.getFullYear();
+  const month = viewMonth.getMonth();
+  const daysInMonth = getDaysInMonth(year, month);
+  const firstDay = getFirstDayOfMonth(year, month);
+  const monthName = viewMonth.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+
+  const prevMonth = () => setViewMonth(new Date(year, month - 1, 1));
+  const nextMonth = () => setViewMonth(new Date(year, month + 1, 1));
+
+  const canGoPrev = new Date(year, month, 1) > new Date(today.getFullYear(), today.getMonth(), 1);
+
+  const handleDateClick = (day: number) => {
+    const clickedDate = new Date(year, month, day);
+    if (clickedDate < today) return;
+
+    const key = `${year}-${month}-${day}`;
+    const preset = departureDateMap.get(key);
+
+    setSelectedDate({
+      date: clickedDate.toISOString(),
+      departureDateId: preset?.id,
+      isPreset: !!preset,
+    });
+  };
+
+  const isSelected = (day: number) => {
+    if (!selectedDate) return false;
+    const d = new Date(selectedDate.date);
+    return d.getFullYear() === year && d.getMonth() === month && d.getDate() === day;
+  };
+
+  const isPresetDate = (day: number) => {
+    const key = `${year}-${month}-${day}`;
+    return departureDateMap.has(key);
+  };
+
+  const isPast = (day: number) => {
+    const d = new Date(year, month, day);
+    return d < today;
+  };
+
+  const isToday = (day: number) => {
+    return (
+      year === today.getFullYear() &&
+      month === today.getMonth() &&
+      day === today.getDate()
+    );
+  };
+
+  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+  // Build calendar grid
+  const cells: (number | null)[] = [];
+  for (let i = 0; i < firstDay; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+  const selectedDateFormatted = selectedDate
+    ? new Date(selectedDate.date).toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : null;
+
   return (
     <div className="rounded-2xl border border-navy-100 bg-white p-6 shadow-md sm:p-8">
       <h2 className="font-display text-2xl font-bold text-navy-900">
         Select departure date
       </h2>
       <p className="mt-1 text-navy-500">
-        Choose your preferred date and group size.
+        Pick any future date for your trek. Gold-highlighted dates have
+        scheduled group departures.
       </p>
 
-      {/* Date cards */}
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        {trek.departureDates.map((dd) => {
-          const selected = selectedDate?.id === dd.id;
-          return (
-            <button
-              key={dd.id}
-              onClick={() => setSelectedDate(dd)}
-              className={`flex cursor-pointer items-center justify-between rounded-xl border-2 p-4 text-left transition-all ${
-                selected
-                  ? "border-gold-500 bg-gold-500/5 ring-2 ring-gold-500/20"
-                  : "border-navy-100 bg-white hover:border-gold-300"
-              }`}
+      {/* Calendar */}
+      <div className="mt-6 rounded-xl border border-navy-100 bg-navy-50/50 p-4 sm:p-6">
+        {/* Month navigation */}
+        <div className="mb-4 flex items-center justify-between">
+          <button
+            onClick={prevMonth}
+            disabled={!canGoPrev}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-navy-200 text-navy-600 transition hover:border-gold-500 hover:text-gold-500 disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <h3 className="font-display text-lg font-semibold text-navy-900">
+            {monthName}
+          </h3>
+          <button
+            onClick={nextMonth}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-navy-200 text-navy-600 transition hover:border-gold-500 hover:text-gold-500"
+          >
+            <ChevronRight size={18} />
+          </button>
+        </div>
+
+        {/* Day headers */}
+        <div className="grid grid-cols-7 gap-1 text-center">
+          {dayNames.map((d) => (
+            <div
+              key={d}
+              className="py-2 text-xs font-semibold uppercase tracking-wider text-navy-400"
             >
-              <div>
-                <p className="font-semibold text-navy-900">
-                  {formatDate(dd.date)}
-                </p>
-                <p className="mt-0.5 text-sm text-navy-500">
-                  {dd.availableSpots} spots left
-                </p>
-              </div>
-              <div
-                className={`flex h-6 w-6 items-center justify-center rounded-full border-2 transition-all ${
+              {d}
+            </div>
+          ))}
+        </div>
+
+        {/* Day cells */}
+        <div className="grid grid-cols-7 gap-1">
+          {cells.map((day, i) => {
+            if (day === null) {
+              return <div key={`empty-${i}`} className="aspect-square" />;
+            }
+
+            const past = isPast(day);
+            const selected = isSelected(day);
+            const preset = isPresetDate(day);
+            const todayMark = isToday(day);
+
+            return (
+              <button
+                key={day}
+                onClick={() => !past && handleDateClick(day)}
+                disabled={past}
+                className={`relative flex aspect-square cursor-pointer items-center justify-center rounded-xl text-sm font-medium transition-all ${
                   selected
-                    ? "border-gold-500 bg-gold-500 text-navy-900"
-                    : "border-navy-300"
+                    ? "bg-gold-500 text-navy-900 shadow-lg shadow-gold-500/30 ring-2 ring-gold-500/30"
+                    : past
+                    ? "cursor-not-allowed text-navy-200"
+                    : preset
+                    ? "bg-gold-500/15 text-gold-500 font-bold hover:bg-gold-500/25 border border-gold-500/30"
+                    : "text-navy-700 hover:bg-navy-100"
                 }`}
               >
-                {selected && <Check size={14} />}
-              </div>
-            </button>
-          );
-        })}
+                {day}
+                {todayMark && !selected && (
+                  <span className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-emerald-500" />
+                )}
+                {preset && !selected && (
+                  <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-gold-500" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Legend */}
+        <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-navy-100 pt-3 text-xs text-navy-500">
+          <div className="flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-sm bg-gold-500/15 border border-gold-500/30" />
+            Scheduled departure
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            Today
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-sm bg-gold-500" />
+            Selected
+          </div>
+        </div>
       </div>
 
-      {trek.departureDates.length === 0 && (
-        <div className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-700">
-          No departure dates available at the moment. Please check back later.
-        </div>
+      {/* Selected date display */}
+      {selectedDate && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mt-4 flex items-center gap-3 rounded-xl border border-gold-500/20 bg-gold-500/5 px-4 py-3"
+        >
+          <CalendarDays size={18} className="text-gold-500" />
+          <div>
+            <p className="font-semibold text-navy-900">{selectedDateFormatted}</p>
+            <p className="text-xs text-navy-500">
+              {selectedDate.isPreset
+                ? "Scheduled group departure"
+                : "Custom departure date — we\u2019ll arrange a group for you"}
+            </p>
+          </div>
+        </motion.div>
       )}
 
       {/* Group size */}
@@ -977,7 +1139,7 @@ function Step4Review({
   onSubmit,
 }: {
   trek: TrekDetail;
-  selectedDate: DepartureDate;
+  selectedDate: SelectedDateInfo;
   groupSize: number;
   travelerName: string;
   travelerEmail: string;

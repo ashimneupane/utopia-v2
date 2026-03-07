@@ -24,6 +24,14 @@ import Badge from "@/components/ui/Badge";
 import StarRating from "@/components/ui/StarRating";
 import SectionHeading from "@/components/ui/SectionHeading";
 import TrekCard, { TrekCardData } from "@/components/ui/TrekCard";
+import dynamic from "next/dynamic";
+
+const TrekMap = dynamic(() => import("@/components/trek/TrekMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-[500px] animate-pulse rounded-2xl bg-navy-100" />
+  ),
+});
 
 type Tab = "overview" | "itinerary" | "reviews";
 
@@ -328,6 +336,11 @@ export default function TrekDetailPage({
                       transition={{ duration: 0.25 }}
                       className="relative"
                     >
+                      {/* Interactive Trek Route Map */}
+                      <div className="mb-8">
+                        <TrekMap slug={slug} />
+                      </div>
+
                       {/* Vertical gold timeline line */}
                       <div className="absolute left-5 top-0 bottom-0 w-px bg-gradient-to-b from-gold-500/60 via-gold-500/30 to-transparent sm:left-6" />
 

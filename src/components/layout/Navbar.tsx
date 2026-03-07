@@ -21,6 +21,7 @@ const navLinks = [
   { href: "/", label: "Home" },
   { href: "/treks", label: "Treks" },
   { href: "/about", label: "About" },
+  { href: "/permits", label: "Permits" },
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
 ];

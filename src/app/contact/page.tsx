@@ -36,8 +36,8 @@ export default function ContactPage() {
       {/* Hero — 40vh */}
       <section className="relative flex h-[40vh] min-h-[320px] items-end overflow-hidden">
         <Image
-          src="https://images.unsplash.com/photo-1516302752625-fcc3c50ae61f?w=1920&q=80"
-          alt="Mountain landscape"
+          src="https://images.unsplash.com/photo-1544735716-392fe2489ffa?w=1920&q=80"
+          alt="Prayer flags in the Himalayas"
           fill
           priority
           className="object-cover"
