@@ -17,6 +17,7 @@ import {
   Sun,
   Tent,
   Ruler,
+  Info,
 } from "lucide-react";
 import Container from "@/components/ui/Container";
 import Button from "@/components/ui/Button";
@@ -196,7 +197,7 @@ export default function TrekDetailPage({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className="rounded-2xl border border-navy-100 bg-white px-6 py-5 shadow-xl sm:px-8 sm:py-6"
+            className="rounded-2xl border border-navy-100 bg-cream-50 px-6 py-5 shadow-xl sm:px-8 sm:py-6"
           >
             <div className="flex flex-wrap items-center justify-center gap-6 sm:justify-between sm:gap-4">
               <StatItem icon={<Clock size={22} />} label="Duration" value={`${trek.duration} days`} />
@@ -222,7 +223,7 @@ export default function TrekDetailPage({
       </section>
 
       {/* ─── Main Content ─── */}
-      <section className="py-12 sm:py-16">
+      <section className="bg-cream-50 py-12 sm:py-16">
         <Container>
           <div className="flex flex-col gap-10 lg:flex-row">
             {/* Left: tabbed content (65%) */}
@@ -410,6 +411,13 @@ export default function TrekDetailPage({
                             </div>
                           );
                         })}
+                      </div>
+
+                      <div className="mt-6 flex gap-3 rounded-lg border border-gold-500/20 bg-gold-500/[0.05] px-4 py-3">
+                        <Info size={16} className="mt-0.5 shrink-0 text-gold-500" />
+                        <p className="text-xs leading-relaxed text-navy-500 md:text-sm">
+                          Daily trekking durations and distances are approximate averages and may vary depending on individual walking pace, weather conditions, and trail status.
+                        </p>
                       </div>
                     </motion.div>
                   )}

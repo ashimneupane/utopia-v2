@@ -1,7 +1,8 @@
-import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client.js";
+import { PrismaLibSql } from "@prisma/adapter-libsql";
 
-const prisma = new PrismaClient();
+const adapter = new PrismaLibSql({ url: "file:prisma/dev.db" });
+const prisma = new PrismaClient({ adapter });
 
 // Unsplash image helper
 const unsplash = (id: string) =>

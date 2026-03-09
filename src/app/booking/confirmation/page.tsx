@@ -1,10 +1,10 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { CheckCircle, ArrowRight, Mountain } from "lucide-react";
+import { CheckCircle, ArrowRight, Mountain, Loader2, Download } from "lucide-react";
 import Container from "@/components/ui/Container";
 
 export default function BookingConfirmationPage() {
@@ -15,10 +15,53 @@ export default function BookingConfirmationPage() {
   );
 }
 
+interface SessionData {
+  customerEmail: string;
+  trekName: string;
+  amount: number;
+  bookingRef: string;
+}
+
 function ConfirmationPageInner() {
   const searchParams = useSearchParams();
-  const ref = searchParams.get("ref") || "HU-XXXXXX";
+  const sessionId = searchParams.get("session_id");
   const trekSlug = searchParams.get("trek");
+  const ref = searchParams.get("ref");
+
+  const [loading, setLoading] = useState(!!sessionId);
+  const [sessionData, setSessionData] = useState<SessionData | null>(null);
+
+  useEffect(() => {
+    if (!sessionId) return;
+
+    fetch(`/api/checkout/verify?session_id=${sessionId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.status === "paid") {
+          setSessionData({
+            customerEmail: data.customerEmail,
+            trekName: data.trekName,
+            amount: data.amount,
+            bookingRef: data.bookingRef,
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [sessionId]);
+
+  const bookingRef = sessionData?.bookingRef || ref || "HU-XXXXXX";
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-cream-50 pt-20">
+        <div className="text-center">
+          <Loader2 size={36} className="mx-auto animate-spin text-gold-500" />
+          <p className="mt-4 text-navy-500">Verifying your payment...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-cream-50 pt-24 pb-16">
@@ -84,7 +127,7 @@ function ConfirmationPageInner() {
             transition={{ delay: 0.6, duration: 0.5 }}
           >
             <h1 className="mt-8 text-3xl font-bold text-navy-900 sm:text-4xl">
-              Booking Confirmed!
+              {sessionId ? "Payment Successful!" : "Booking Confirmed!"}
             </h1>
             <p className="mt-3 text-lg text-navy-500">
               Your Himalayan adventure is officially booked. We&apos;re thrilled
@@ -104,11 +147,30 @@ function ConfirmationPageInner() {
               Booking Reference
             </div>
             <p className="mt-2 text-2xl font-bold tracking-wider text-navy-900">
-              {ref.slice(0, 8).toUpperCase()}
+              {bookingRef.slice(0, 8).toUpperCase()}
             </p>
+            {sessionData && (
+              <div className="mt-4 space-y-1 border-t border-navy-100 pt-4 text-sm text-navy-500">
+                {sessionData.trekName && (
+                  <p>
+                    Trek: <span className="font-medium text-navy-700">{sessionData.trekName}</span>
+                  </p>
+                )}
+                {sessionData.amount > 0 && (
+                  <p>
+                    Amount paid: <span className="font-medium text-emerald-600">${(sessionData.amount / 100).toLocaleString()}</span>
+                  </p>
+                )}
+              </div>
+            )}
             <p className="mt-3 text-sm text-navy-400">
-              A confirmation email has been sent to your registered email
-              address. Please save your booking reference for future inquiries.
+              A confirmation email has been sent to{" "}
+              {sessionData?.customerEmail ? (
+                <span className="font-medium text-navy-600">{sessionData.customerEmail}</span>
+              ) : (
+                "your registered email address"
+              )}
+              . Please save your booking reference for future inquiries.
             </p>
           </motion.div>
 
@@ -132,6 +194,16 @@ function ConfirmationPageInner() {
             >
               Browse More Treks
             </Link>
+            {sessionId && (
+              <a
+                href={`/api/invoice?session_id=${sessionId}`}
+                download
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-gold-500/30 bg-gold-500/10 px-6 py-3 font-semibold text-gold-500 transition-all hover:bg-gold-500/20"
+              >
+                <Download size={16} />
+                Download Invoice
+              </a>
+            )}
           </motion.div>
 
           {/* Extra info */}

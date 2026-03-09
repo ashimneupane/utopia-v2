@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useInView } from "framer-motion";
@@ -181,6 +181,19 @@ function difficultyColor(d: string) {
    ══════════════════════════════════════════════════════════════════ */
 export default function HomePage() {
   const [treks, setTreks] = useState<Trek[]>(fallbackTreks);
+  const [activeTrek, setActiveTrek] = useState(0);
+  const [activeTestimonial, setActiveTestimonial] = useState(0);
+  const trekScrollRef = useRef<HTMLDivElement>(null);
+  const testimonialScrollRef = useRef<HTMLDivElement>(null);
+
+  const handleScroll = useCallback((ref: React.RefObject<HTMLDivElement | null>, setter: (n: number) => void) => {
+    const el = ref.current;
+    if (!el) return;
+    const scrollLeft = el.scrollLeft;
+    const childWidth = el.firstElementChild?.clientWidth || 288;
+    const gap = 24;
+    setter(Math.round(scrollLeft / (childWidth + gap)));
+  }, []);
 
   /* Fetch featured treks (fallback already set) */
   useEffect(() => {
@@ -201,15 +214,17 @@ export default function HomePage() {
           SECTION 1 — HERO (Cinematic Full Viewport)
           ═══════════════════════════════════════════ */}
       <section className="relative flex min-h-screen items-center justify-center overflow-hidden">
-        {/* Background Image */}
-        <Image
-          src="https://images.unsplash.com/photo-1544735716-392fe2489ffa?w=1920&q=80"
-          alt="Himalayan mountains at golden hour"
-          fill
-          priority
-          className="object-cover"
-          sizes="100vw"
-        />
+        {/* Background Video with image fallback */}
+        <video
+          autoPlay
+          muted
+          loop
+          playsInline
+          poster="https://images.unsplash.com/photo-1544735716-392fe2489ffa?w=1920&q=80"
+          className="absolute inset-0 h-full w-full object-cover"
+        >
+          <source src="/videos/hero-drone.mp4" type="video/mp4" />
+        </video>
         {/* Heavy cinematic gradient from bottom */}
         <div className="absolute inset-0 bg-gradient-to-t from-navy-950 via-navy-950/60 to-navy-950/30" />
         <div className="absolute inset-0 bg-gradient-to-b from-navy-950/40 via-transparent to-transparent" />
@@ -296,7 +311,7 @@ export default function HomePage() {
       {/* ═══════════════════════════════════════════
           SECTION 2 — FEATURED TREKS
           ═══════════════════════════════════════════ */}
-      <section className="bg-navy-900 py-24 md:py-32">
+      <section className="relative bg-navy-900 pb-24 pt-24 md:pb-32 md:pt-32">
         <Container>
           {/* Section Header */}
           <motion.div
@@ -317,7 +332,11 @@ export default function HomePage() {
           </motion.div>
 
           {/* Trek Cards — horizontal scroll mobile, 2x2 grid desktop */}
-          <div className="flex gap-6 overflow-x-auto pb-6 snap-x snap-mandatory md:grid md:grid-cols-2 md:gap-8 md:overflow-visible md:pb-0 lg:gap-10">
+          <div
+            ref={trekScrollRef}
+            onScroll={() => handleScroll(trekScrollRef, setActiveTrek)}
+            className="flex gap-6 overflow-x-auto pb-6 snap-x snap-mandatory scrollbar-hide md:grid md:grid-cols-2 md:gap-8 md:overflow-visible md:pb-0 lg:gap-10"
+          >
             {treks.map((trek, i) => (
               <motion.div
                 key={trek.slug}
@@ -378,6 +397,20 @@ export default function HomePage() {
             ))}
           </div>
 
+          {/* Scroll dots — mobile only */}
+          <div className="mt-4 flex justify-center gap-2 md:hidden">
+            {treks.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => {
+                  trekScrollRef.current?.children[i]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+                }}
+                className={`h-1.5 rounded-full transition-all duration-300 ${activeTrek === i ? "w-6 bg-gold-500" : "w-1.5 bg-white/30"}`}
+                aria-label={`Go to trek ${i + 1}`}
+              />
+            ))}
+          </div>
+
           {/* View All */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -398,6 +431,9 @@ export default function HomePage() {
             </Link>
           </motion.div>
         </Container>
+
+        {/* Gradient bridge → cream */}
+        <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-b from-transparent to-cream-50" />
       </section>
 
       {/* ═══════════════════════════════════════════
@@ -515,7 +551,7 @@ export default function HomePage() {
       {/* ═══════════════════════════════════════════
           SECTION 5 — TESTIMONIALS
           ═══════════════════════════════════════════ */}
-      <section className="bg-cream-100 py-24 pt-32 md:py-32 md:pt-40">
+      <section className="bg-cream-50 py-24 pt-32 md:py-32 md:pt-40">
         <Container>
           <motion.div
             initial={{ opacity: 0, y: 30 }}
@@ -534,7 +570,11 @@ export default function HomePage() {
           </motion.div>
 
           {/* Cards - horizontal scroll on mobile, 3-col on desktop */}
-          <div className="flex gap-6 overflow-x-auto pb-6 snap-x snap-mandatory md:grid md:grid-cols-3 md:gap-8 md:overflow-visible md:pb-0">
+          <div
+            ref={testimonialScrollRef}
+            onScroll={() => handleScroll(testimonialScrollRef, setActiveTestimonial)}
+            className="flex gap-6 overflow-x-auto pb-6 snap-x snap-mandatory scrollbar-hide md:grid md:grid-cols-3 md:gap-8 md:overflow-visible md:pb-0"
+          >
             {testimonials.map((t, i) => (
               <motion.div
                 key={t.name}
@@ -566,6 +606,23 @@ export default function HomePage() {
                   <p className="text-sm text-navy-400">{t.trek}</p>
                 </div>
               </motion.div>
+            ))}
+          </div>
+          {/* Mobile scroll indicator dots */}
+          <div className="mt-4 flex justify-center gap-2 md:hidden">
+            {testimonials.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => {
+                  testimonialScrollRef.current?.children[i]?.scrollIntoView({
+                    behavior: "smooth",
+                    inline: "center",
+                    block: "nearest",
+                  });
+                }}
+                className={`h-1.5 rounded-full transition-all duration-300 ${activeTestimonial === i ? "w-6 bg-gold-500" : "w-1.5 bg-navy-400/40"}`}
+                aria-label={`Go to testimonial ${i + 1}`}
+              />
             ))}
           </div>
         </Container>

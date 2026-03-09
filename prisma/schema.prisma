@@ -5,7 +5,6 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
 }
 
 model Trek {
@@ -78,6 +77,8 @@ model Booking {
   nationality   String
   passportNo    String?
   emergencyContact String?
+  stripeSessionId       String?  @unique
+  stripePaymentIntentId String?
   createdAt     DateTime @default(now())
 
   trek Trek @relation(fields: [trekId], references: [id])

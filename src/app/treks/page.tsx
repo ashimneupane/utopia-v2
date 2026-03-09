@@ -148,7 +148,7 @@ function TreksContent() {
         </div>
       </section>
 
-      <section className="py-10 sm:py-14">
+      <section className="bg-cream-50 py-10 sm:py-14">
         <Container>
           {/* Top bar: search + sort + filter toggle */}
           <div className="flex flex-wrap items-center gap-3">

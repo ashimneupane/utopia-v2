@@ -24,6 +24,7 @@ import {
   Car,
   Compass,
   HardHat,
+  ScrollText,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import Container from "@/components/ui/Container";
@@ -163,6 +164,7 @@ function BookingPageInner() {
   const searchParams = useSearchParams();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const trekSlug = searchParams.get("trek");
+  const paymentCancelled = searchParams.get("cancelled") === "true";
 
   const [trek, setTrek] = useState<TrekDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -294,7 +296,7 @@ function BookingPageInner() {
     );
 
     try {
-      const res = await fetch("/api/bookings", {
+      const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -308,18 +310,18 @@ function BookingPageInner() {
           passportNo,
           emergencyContact: `${emergencyName} - ${emergencyPhone}`,
           addOns: addOnsPayload.length > 0 ? addOnsPayload : null,
+          grandTotal,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Booking failed");
-      router.push(
-        `/booking/confirmation?ref=${data.id}&trek=${trek.slug}`
-      );
+      if (!res.ok) throw new Error(data.error || "Failed to start payment");
+
+      // Redirect to Stripe Checkout
+      window.location.href = data.url;
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : "Something went wrong."
       );
-    } finally {
       setSubmitting(false);
     }
   };
@@ -368,6 +370,11 @@ function BookingPageInner() {
   return (
     <div className="min-h-screen bg-cream-50 pt-24 pb-16">
       <Container>
+        {paymentCancelled && (
+          <div className="mx-auto mb-6 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm text-amber-700">
+            Payment was cancelled. You can review your details and try again.
+          </div>
+        )}
         {/* Progress bar — gold numbered circles with gold connecting lines */}
         <div className="mx-auto mb-12 max-w-2xl">
           <div className="flex items-center justify-between">
@@ -561,6 +568,15 @@ function BookingPageInner() {
                   {formatDate(selectedDate.date)}
                 </div>
               )}
+
+              <Link
+                href="/terms"
+                target="_blank"
+                className="mt-4 flex items-center gap-2 rounded-xl border border-white/10 px-4 py-3 text-sm text-navy-400 transition-colors hover:border-gold-500/30 hover:text-gold-400"
+              >
+                <ScrollText size={16} />
+                Terms & Conditions
+              </Link>
             </div>
           </div>
         </div>
@@ -1283,13 +1299,13 @@ function Step4Review({
           />
           <span className="text-sm text-navy-600">
             I agree to the{" "}
-            <span className="font-medium text-gold-500">
+            <Link href="/terms" target="_blank" className="font-medium text-gold-500 underline underline-offset-2 hover:text-gold-400">
               Terms & Conditions
-            </span>{" "}
+            </Link>{" "}
             and{" "}
-            <span className="font-medium text-gold-500">
+            <Link href="/terms#cancellation" target="_blank" className="font-medium text-gold-500 underline underline-offset-2 hover:text-gold-400">
               Cancellation Policy
-            </span>
+            </Link>
             .
           </span>
         </label>
